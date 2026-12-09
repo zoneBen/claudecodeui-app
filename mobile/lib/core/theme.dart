@@ -134,7 +134,10 @@ class AppTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          minimumSize: const Size.fromHeight(52),
+          // Keep a finite minimum width. `Size.fromHeight` sets width to
+          // `double.infinity`, which pushes buttons laid out in a Row or
+          // OverflowBar (dialogs, permission cards, question cards) off-screen.
+          minimumSize: const Size(64, 52),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),

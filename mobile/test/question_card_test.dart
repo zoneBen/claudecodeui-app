@@ -1,3 +1,4 @@
+import 'package:cloudcli_mobile/core/theme.dart';
 import 'package:cloudcli_mobile/models/permission_request.dart';
 import 'package:cloudcli_mobile/widgets/question_card.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -146,5 +147,59 @@ void main() {
     final updatedInput = decision!['updatedInput'] as Map;
     final answers = updatedInput['answers'] as Map;
     expect(answers['选择方案'], '方案 C');
+  });
+
+  testWidgets('keeps the submit button on screen under the app theme', (
+    tester,
+  ) async {
+    Map<String, dynamic>? decision;
+    final request = PermissionRequest.fromJson({
+      'requestId': 'q-theme',
+      'toolName': 'AskUserQuestion',
+      'input': {
+        'questions': [
+          {
+            'question': '选择方案',
+            'options': [
+              {'label': '方案 A'},
+              {'label': '方案 B'},
+            ],
+          },
+        ],
+      },
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: QuestionCard(
+              request: request,
+              onDecision: ({required bool allow, Object? updatedInput}) {
+                decision = {'allow': allow, 'updatedInput': updatedInput};
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+
+    // The theme must not give FilledButton an unbounded minimum width: inside
+    // a Row that lays the submit button out at infinity and hides it.
+    final submitRect = tester.getRect(find.widgetWithText(FilledButton, '提交'));
+    final screenWidth =
+        tester.view.physicalSize.width / tester.view.devicePixelRatio;
+    expect(submitRect.left.isFinite, isTrue);
+    expect(submitRect.right, lessThanOrEqualTo(screenWidth));
+
+    await tester.tap(find.text('方案 A'));
+    await tester.pump();
+    await tester.tap(find.text('提交'));
+    await tester.pump();
+
+    final updatedInput = decision!['updatedInput'] as Map;
+    final answers = updatedInput['answers'] as Map;
+    expect(answers['选择方案'], '方案 A');
   });
 }

@@ -325,22 +325,26 @@ class _LoginScreenState extends State<LoginScreen> {
                                       _ErrorNotice(message: auth.error!),
                                     ],
                                     const SizedBox(height: 18),
-                                    FilledButton(
-                                      onPressed: auth.busy ? null : _submit,
-                                      child: auth.busy
-                                          ? SizedBox(
-                                              width: 20,
-                                              height: 20,
-                                              child: CircularProgressIndicator(
-                                                strokeWidth: 2,
-                                                color: scheme.onPrimary,
+                                    SizedBox(
+                                      width: double.infinity,
+                                      child: FilledButton(
+                                        onPressed: auth.busy ? null : _submit,
+                                        child: auth.busy
+                                            ? SizedBox(
+                                                width: 20,
+                                                height: 20,
+                                                child:
+                                                    CircularProgressIndicator(
+                                                      strokeWidth: 2,
+                                                      color: scheme.onPrimary,
+                                                    ),
+                                              )
+                                            : Text(
+                                                auth.needsSetup
+                                                    ? '创建管理员并登录'
+                                                    : '登录',
                                               ),
-                                            )
-                                          : Text(
-                                              auth.needsSetup
-                                                  ? '创建管理员并登录'
-                                                  : '登录',
-                                            ),
+                                      ),
                                     ),
                                   ],
                                 ),

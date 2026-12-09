@@ -217,11 +217,14 @@ class _SessionSheetState extends State<SessionSheet> {
                     ),
                   ],
                   const SizedBox(height: 12),
-                  FilledButton.tonalIcon(
-                    onPressed: () =>
-                        widget.onNewConversation(_selectedProvider),
-                    icon: const Icon(Icons.arrow_forward_rounded),
-                    label: Text('使用 ${providerLabel(_selectedProvider)} 开始'),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.tonalIcon(
+                      onPressed: () =>
+                          widget.onNewConversation(_selectedProvider),
+                      icon: const Icon(Icons.arrow_forward_rounded),
+                      label: Text('使用 ${providerLabel(_selectedProvider)} 开始'),
+                    ),
                   ),
                 ],
               ),
