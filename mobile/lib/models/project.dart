@@ -67,6 +67,23 @@ class Project {
     final sessionTotal = meta is Map ? _asInt(meta['total']) : sessions.length;
     final fullPath = (json['fullPath'] ?? json['path'] ?? '').toString();
 
+    // Most recent first, so the project opens on the last conversation even
+    // if a server ever returns the list in another order.
+    sessions.sort((a, b) {
+      final aActivity = a.lastActivity;
+      final bActivity = b.lastActivity;
+      if (aActivity == null && bActivity == null) {
+        return b.id.compareTo(a.id);
+      }
+      if (aActivity == null) {
+        return 1;
+      }
+      if (bActivity == null) {
+        return -1;
+      }
+      return bActivity.compareTo(aActivity);
+    });
+
     return Project(
       projectId: json['projectId']?.toString() ?? fullPath,
       displayName: (json['displayName'] ?? fullPath).toString(),

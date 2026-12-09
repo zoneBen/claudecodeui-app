@@ -7,11 +7,17 @@ class PermissionCard extends StatelessWidget {
     required this.request,
     required this.onAllow,
     required this.onDeny,
+    this.title = '工具请求权限',
+    this.allowLabel = '允许',
+    this.denyLabel = '拒绝',
   });
 
   final PermissionRequest request;
   final VoidCallback onAllow;
   final VoidCallback onDeny;
+  final String title;
+  final String allowLabel;
+  final String denyLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +42,7 @@ class PermissionCard extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  '工具请求权限',
+                  title,
                   style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
@@ -86,9 +92,9 @@ class PermissionCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              OutlinedButton(onPressed: onDeny, child: const Text('拒绝')),
+              OutlinedButton(onPressed: onDeny, child: Text(denyLabel)),
               const SizedBox(width: 10),
-              FilledButton.tonal(onPressed: onAllow, child: const Text('允许')),
+              FilledButton.tonal(onPressed: onAllow, child: Text(allowLabel)),
             ],
           ),
         ],

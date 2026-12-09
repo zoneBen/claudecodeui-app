@@ -332,10 +332,12 @@ class _ChatScreenState extends State<ChatScreen> {
       return EmptyState(
         icon: Icons.terminal_rounded,
         title: _controller.hasSession ? '会话已就绪' : '开始新的对话',
-        message:
-            '代理会在 ${widget.project.fullPath} 中工作，'
-            '你可以随时查看工具调用与运行进度。',
-        action: widget.project.sessions.isEmpty
+        message: _controller.permissionMode == 'bypassPermissions'
+            ? '代理会在 ${widget.project.fullPath} 中工作。'
+                  '新会话默认使用无限制模式，命令会自动执行。'
+            : '代理会在 ${widget.project.fullPath} 中工作，'
+                  '你可以随时查看工具调用与运行进度。',
+        action: widget.project.sessions.isEmpty || _controller.hasSession
             ? null
             : OutlinedButton.icon(
                 onPressed: _resumeRecentSession,
@@ -367,6 +369,7 @@ class _ChatScreenState extends State<ChatScreen> {
         final parts = <String>[
           _controller.isProcessing ? '正在处理' : '已连接',
           providerLabel(_controller.provider),
+          if (_controller.permissionMode == 'bypassPermissions') '无限制模式',
         ];
         final sessionId = _controller.sessionId;
         if (sessionId != null) {

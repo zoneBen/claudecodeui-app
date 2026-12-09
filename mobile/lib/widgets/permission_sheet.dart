@@ -1,5 +1,7 @@
+import 'package:cloudcli_mobile/models/permission_request.dart';
 import 'package:cloudcli_mobile/state/chat_controller.dart';
 import 'package:cloudcli_mobile/widgets/permission_card.dart';
+import 'package:cloudcli_mobile/widgets/question_card.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Bottom sheet that surfaces pending tool approvals.
@@ -28,73 +30,111 @@ class PermissionSheet extends StatelessWidget {
 
         final theme = Theme.of(context);
         final scheme = theme.colorScheme;
+        final hasQuestions = permissions.any(
+          (request) =>
+              request.isAskUserQuestion && request.questions.isNotEmpty,
+        );
 
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: scheme.outlineVariant,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Text('需要你的确认', style: theme.textTheme.titleLarge),
-                const SizedBox(height: 4),
-                Text(
-                  '代理想使用以下工具。允许后它会继续执行当前任务。',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                if (permissions.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Text(
-                      '权限请求已处理',
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                  )
-                else
-                  Flexible(
-                    child: SingleChildScrollView(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: permissions
-                            .map(
-                              (request) => PermissionCard(
-                                request: request,
-                                onAllow: () => controller.respondPermission(
-                                  request,
-                                  allow: true,
-                                ),
-                                onDeny: () => controller.respondPermission(
-                                  request,
-                                  allow: false,
-                                ),
-                              ),
-                            )
-                            .toList(),
+        return Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.viewInsetsOf(context).bottom,
+          ),
+          child: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: scheme.outlineVariant,
+                        borderRadius: BorderRadius.circular(2),
                       ),
                     ),
                   ),
-              ],
+                  const SizedBox(height: 16),
+                  Text(
+                    hasQuestions ? '代理需要你的选择' : '需要你的确认',
+                    style: theme.textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    hasQuestions
+                        ? '回答以下问题后，代理会继续执行。'
+                        : '代理想使用以下工具。允许后它会继续执行当前任务。',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  if (permissions.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Text(
+                        '权限请求已处理',
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    )
+                  else
+                    Flexible(
+                      child: SingleChildScrollView(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: permissions
+                              .map(
+                                (request) =>
+                                    _buildRequestCard(context, request),
+                              )
+                              .toList(),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
         );
       },
+    );
+  }
+
+  Widget _buildRequestCard(BuildContext context, PermissionRequest request) {
+    if (request.isAskUserQuestion && request.questions.isNotEmpty) {
+      return QuestionCard(
+        key: ValueKey(request.requestId),
+        request: request,
+        onDecision: ({required bool allow, Object? updatedInput}) {
+          controller.respondPermission(
+            request,
+            allow: allow,
+            updatedInput: updatedInput,
+          );
+        },
+      );
+    }
+
+    final isPlan = request.isExitPlanMode;
+    return PermissionCard(
+      key: ValueKey(request.requestId),
+      request: request,
+      title: isPlan
+          ? '计划待确认'
+          : (request.isMcpElicitation ? 'MCP 请求' : '工具请求权限'),
+      allowLabel: isPlan ? '开始执行' : '允许',
+      denyLabel: isPlan ? '继续规划' : '拒绝',
+      onAllow: () => controller.respondPermission(request, allow: true),
+      onDeny: () => controller.respondPermission(
+        request,
+        allow: false,
+        message: isPlan ? '用户要求继续完善计划' : null,
+      ),
     );
   }
 }

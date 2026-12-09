@@ -45,6 +45,9 @@ String summarizeToolInput(String toolName, Object? input) {
       'prompt',
       'task',
       'content',
+      'plan',
+      'message',
+      'title',
     ];
     for (final key in preferredKeys) {
       final value = input[key];

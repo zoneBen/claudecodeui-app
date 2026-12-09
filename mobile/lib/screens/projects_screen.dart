@@ -43,7 +43,14 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
 
   Future<void> _openProject(Project project) async {
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => ChatScreen(project: project)),
+      MaterialPageRoute<void>(
+        builder: (_) => ChatScreen(
+          project: project,
+          initialSession: project.sessions.isEmpty
+              ? null
+              : project.sessions.first,
+        ),
+      ),
     );
     if (mounted) {
       unawaited(_controller.load());

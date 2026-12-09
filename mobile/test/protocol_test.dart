@@ -2,6 +2,7 @@ import 'package:cloudcli_mobile/core/api_client.dart';
 import 'package:cloudcli_mobile/core/format.dart';
 import 'package:cloudcli_mobile/models/chat_history.dart';
 import 'package:cloudcli_mobile/models/chat_message.dart';
+import 'package:cloudcli_mobile/models/permission_request.dart';
 import 'package:cloudcli_mobile/models/project.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -58,6 +59,77 @@ void main() {
       expect(project.sessionTotal, 4);
       expect(project.sessions.single.title, '修复登录');
       expect(project.sessions.single.provider, 'claude');
+    });
+
+    test('sorts sessions newest first', () {
+      final project = Project.fromJson({
+        'projectId': 'p1',
+        'displayName': 'demo',
+        'fullPath': '/work/demo',
+        'sessions': [
+          {'id': 'old', 'lastActivity': '2026-11-01T10:00:00Z'},
+          {'id': 'new', 'lastActivity': '2026-12-01T10:00:00Z'},
+        ],
+      });
+
+      expect(project.sessions.first.id, 'new');
+      expect(project.sessions.last.id, 'old');
+    });
+  });
+
+  group('permission questions', () {
+    test('parses AskUserQuestion options and flags', () {
+      final request = PermissionRequest.fromJson({
+        'requestId': 'q1',
+        'toolName': 'AskUserQuestion',
+        'input': {
+          'questions': [
+            {
+              'question': '选择方案',
+              'header': '方案',
+              'multiSelect': true,
+              'custom': false,
+              'options': [
+                {'label': '方案 A', 'description': '快速'},
+                {'label': '方案 B'},
+              ],
+            },
+          ],
+        },
+      });
+
+      expect(request.isAskUserQuestion, isTrue);
+      expect(request.answersAsLabelLists, isFalse);
+      expect(request.questions, hasLength(1));
+      final question = request.questions.single;
+      expect(question.question, '选择方案');
+      expect(question.header, '方案');
+      expect(question.multiSelect, isTrue);
+      expect(question.custom, isFalse);
+      expect(question.options.map((option) => option.label), ['方案 A', '方案 B']);
+      expect(question.options.first.description, '快速');
+    });
+
+    test('recognizes OpenCode label-list answers and plan requests', () {
+      final openCode = PermissionRequest.fromJson({
+        'requestId': 'q2',
+        'toolName': 'AskUserQuestion',
+        'input': {
+          'questions': [
+            {'question': 'Pick', 'options': []},
+          ],
+        },
+        'context': {'answerFormat': 'label-lists'},
+      });
+      expect(openCode.answersAsLabelLists, isTrue);
+
+      final plan = PermissionRequest.fromJson({
+        'requestId': 'p1',
+        'toolName': 'ExitPlanMode',
+        'input': {'plan': '先实现登录，再实现聊天'},
+      });
+      expect(plan.isExitPlanMode, isTrue);
+      expect(plan.summary, '先实现登录，再实现聊天');
     });
   });
 

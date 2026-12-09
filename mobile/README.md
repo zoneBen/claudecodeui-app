@@ -9,11 +9,17 @@
 - 连接任意自托管 CloudCLI 服务（HTTP/HTTPS、可选 `API_KEY`）
 - 登录；服务端首次使用时自动创建管理员账户
 - 项目列表、搜索、下拉刷新
+- 进入项目自动恢复最近一次会话（运行中或已结束）
 - 新建会话、继续最近会话、查看历史会话
+- 新建会话默认使用**无限制模式**（`bypassPermissions`）
 - 流式对话：文本增量、工具调用卡片、运行状态与耗时
-- 工具权限请求：在手机上允许 / 拒绝
+- 权限请求：普通工具允许 / 拒绝；`AskUserQuestion` 选项作答；`ExitPlanMode` 开始执行 / 继续规划
 - 停止运行、断线自动重连、按 `lastSeq` 续播
 - 多 Provider（Claude / Codex / Cursor / OpenCode，取决于服务端能力）
+
+> 无限制模式下代理会自动执行命令和文件修改。Claude 的交互式
+> `AskUserQuestion` / `ExitPlanMode` 在该模式下可能由 SDK 自动处理而不再弹窗；
+> 已有会话或其它模式下弹出的选项请求由本客户端正常作答。
 
 ## 后端协议（实现依据）
 
@@ -48,8 +54,11 @@
 { "type": "chat.subscribe", "sessions": [{ "sessionId": "...", "lastSeq": 0 }] }
 { "type": "chat.send", "sessionId": "...", "content": "你好", "options": { "model": "...", "effort": "...", "permissionMode": "..." } }
 { "type": "chat.abort", "sessionId": "..." }
-{ "type": "chat.permission-response", "requestId": "...", "allow": true }
+{ "type": "chat.permission-response", "requestId": "...", "allow": true, "updatedInput": { "answers": {} } }
 ```
+
+`AskUserQuestion` 的回答通过 `updatedInput.answers` 回传：Claude 使用
+“问题文本 → 答案”的映射，OpenCode 使用每个问题一个标签列表。
 
 `options` 中的 model / effort / permissionMode 来自项目或会话已记录的选择，
 因此从 Web 端延续过来的会话会沿用原来的模型和权限模式。

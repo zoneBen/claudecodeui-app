@@ -44,7 +44,9 @@ class ChatController extends ChangeNotifier {
   String _provider;
   String? _model;
   String? _effort;
-  String? _permissionMode;
+  // New conversations run unrestricted by default. Existing sessions replace
+  // this with the mode recorded on their row.
+  String? _permissionMode = 'bypassPermissions';
   String? _statusText;
   String? _error;
   DateTime? _processingStartedAt;
@@ -65,6 +67,7 @@ class ChatController extends ChangeNotifier {
   SocketStatus get socketStatus => _socketStatus;
   String? get statusText => _statusText;
   String? get error => _error;
+  String? get permissionMode => _permissionMode;
   DateTime? get processingStartedAt => _processingStartedAt;
   int get lastSeq => _lastSeq;
   bool get hasSession => _sessionId != null;
@@ -137,7 +140,7 @@ class ChatController extends ChangeNotifier {
     _error = null;
     _model = null;
     _effort = null;
-    _permissionMode = null;
+    _permissionMode = 'bypassPermissions';
     _notify();
     unawaited(_loadProjectSelection());
   }
@@ -237,19 +240,36 @@ class ChatController extends ChangeNotifier {
     }
   }
 
-  void respondPermission(PermissionRequest request, {required bool allow}) {
+  void respondPermission(
+    PermissionRequest request, {
+    required bool allow,
+    Object? updatedInput,
+    String? message,
+    String? rememberEntry,
+  }) {
     if (!_socket.isConnected) {
       _error = '连接已断开，无法提交权限决定';
       _notify();
       return;
     }
     try {
-      _socket.send({
+      final payload = <String, dynamic>{
         'type': 'chat.permission-response',
         'requestId': request.requestId,
         'allow': allow,
-        'message': allow ? null : '用户拒绝了该工具调用',
-      });
+      };
+      if (updatedInput != null) {
+        payload['updatedInput'] = updatedInput;
+      }
+      if (message != null) {
+        payload['message'] = message;
+      } else if (!allow) {
+        payload['message'] = '用户拒绝了该工具调用';
+      }
+      if (rememberEntry != null) {
+        payload['rememberEntry'] = rememberEntry;
+      }
+      _socket.send(payload);
       _permissions.removeWhere((item) => item.requestId == request.requestId);
       _notify();
     } on StateError catch (error) {
@@ -333,7 +353,8 @@ class ChatController extends ChangeNotifier {
       final data = _unwrapData(response);
       _model = _readNullableString(data['model']);
       _effort = _readNullableString(data['effort']);
-      _permissionMode = _readNullableString(data['permissionMode']);
+      // New conversations stay in unrestricted mode even when the project's
+      // last session used a more restrictive one.
       _notify();
     } on ApiException {
       // Defaults are fine when the project has no recorded selection.
