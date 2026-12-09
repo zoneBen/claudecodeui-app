@@ -1,5 +1,5 @@
 import 'package:cloudcli_mobile/models/permission_request.dart';
-import 'package:cloudcli_mobile/state/chat_controller.dart';
+import 'package:cloudcli_mobile/state/permission_source.dart';
 import 'package:cloudcli_mobile/widgets/permission_card.dart';
 import 'package:cloudcli_mobile/widgets/question_card.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,7 +12,7 @@ import 'package:material_ui/material_ui.dart';
 class PermissionSheet extends StatelessWidget {
   const PermissionSheet({super.key, required this.controller});
 
-  final ChatController controller;
+  final PermissionSource controller;
 
   @override
   Widget build(BuildContext context) {
@@ -22,7 +22,14 @@ class PermissionSheet extends StatelessWidget {
         final permissions = controller.permissions;
         if (permissions.isEmpty) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (context.mounted) {
+            if (!context.mounted) {
+              return;
+            }
+            final route = ModalRoute.of(context);
+            // Only dismiss this sheet. Streaming updates keep rebuilding the
+            // sheet while it closes, which schedules more callbacks; without
+            // this guard a later callback pops the chat screen underneath.
+            if (route?.isCurrent ?? false) {
               Navigator.of(context).maybePop();
             }
           });

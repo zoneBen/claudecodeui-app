@@ -8,6 +8,7 @@ import 'package:cloudcli_mobile/models/permission_request.dart';
 import 'package:cloudcli_mobile/models/project.dart';
 import 'package:cloudcli_mobile/services/chat_socket.dart';
 import 'package:cloudcli_mobile/state/chat_transcript.dart';
+import 'package:cloudcli_mobile/state/permission_source.dart';
 import 'package:flutter/foundation.dart';
 
 /// Drives one conversation: history, live `/ws` events, sending, and progress.
@@ -15,7 +16,7 @@ import 'package:flutter/foundation.dart';
 /// The controller deliberately mirrors the server's unified envelope rather
 /// than provider-specific shapes, so switching the provider only changes the
 /// `provider` string sent when a new session is allocated.
-class ChatController extends ChangeNotifier {
+class ChatController extends ChangeNotifier implements PermissionSource {
   ChatController(
     this._api,
     this._provider, {
@@ -72,6 +73,7 @@ class ChatController extends ChangeNotifier {
   int get lastSeq => _lastSeq;
   bool get hasSession => _sessionId != null;
 
+  @override
   List<PermissionRequest> get permissions => List.unmodifiable(_permissions);
 
   List<String> get backgroundTasks =>
@@ -240,6 +242,7 @@ class ChatController extends ChangeNotifier {
     }
   }
 
+  @override
   void respondPermission(
     PermissionRequest request, {
     required bool allow,
