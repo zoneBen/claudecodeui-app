@@ -158,6 +158,9 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
+    defaults:
+      run:
+        working-directory: .
     steps:
       - name: Download Android artifact
         uses: actions/download-artifact@v4
@@ -174,10 +177,14 @@ jobs:
 
       - name: Publish release assets
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.RELEASE_PAT || github.token }}
           REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: |
+          set -x
+          find artifacts -type f -print
+          gh --version
+
           FILES=(artifacts/android/app-release.apk)
           if [ -f artifacts/ios/Runner-unsigned.zip ]; then
             FILES+=(artifacts/ios/Runner-unsigned.zip)
