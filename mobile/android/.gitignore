@@ -4,8 +4,15 @@
 GeneratedPluginRegistrant.java
 .cxx/
 
-# Remember to never publicly share your keystore.
+# Remember to never publicly share a production keystore.
 # See https://flutter.dev/to/reference-keystore
 key.properties
 **/*.keystore
 **/*.jks
+**/*.p12
+
+# The test-only signing key below is committed intentionally so every build
+# (local and CI) uses the same certificate and APKs can upgrade in place.
+# Never use it for Play Store or production distribution.
+!key.properties
+!keystore/cloudcli-test.p12

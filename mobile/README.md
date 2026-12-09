@@ -138,8 +138,21 @@ flutter build ios --release --no-codesign  # iOS（未签名）
 推送 `v*` 标签时，工作流还会自动创建 GitHub Release，并将
 `app-release.apk` 与 `Runner-unsigned.zip` 附加到对应版本。
 
-> Android release 目前沿用 Flutter 模板的 debug 签名，适合自用安装。
-> 上架或长期分发前，请在 `android/app/build.gradle.kts` 中配置正式签名。
+### Android 测试签名
+
+仓库内提交了一份**仅用于测试**的签名证书，保证本地和 CI 构建出的 APK
+使用同一证书，可以直接覆盖安装，无需先卸载：
+
+- keystore：`android/keystore/cloudcli-test.p12`
+- 配置：`android/key.properties`
+- 别名：`cloudcli-test`（密码同为 `cloudcli-test`）
+- SHA-256：`60:53:17:D6:A7:DA:89:95:47:43:E1:0D:34:C8:57:49:C2:AF:6D:E5:39:31:91:3B:B2:DD:1A:75:35:07:71:E8`
+
+`android/app/build.gradle.kts` 会在 `key.properties` 存在时使用该证书签名
+release APK；文件缺失时回退到 debug 签名。
+
+> 该证书是公开的，**不能用于 Play Store 或正式分发**。如需上架，请生成自己的
+> 私有 keystore，并通过 CI Secrets 注入，不要提交到仓库。
 > iOS 未签名产物需自行签名后才能安装到设备。
 
 ## 代码结构
